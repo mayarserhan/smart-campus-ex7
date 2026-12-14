@@ -192,4 +192,37 @@ class JpaParkingSpotRepositoryTest {
     //      assert Optional.empty() and verify via repository.findById("EV-02") that status is still "AVAILABLE" and version == 3.
     // Paste and run your AI-generated test method right here!
     // =========================================================================
+    @Test
+    @Order(5)
+    void test05_staleVersionAndEntityNonSerializableEnforced() throws Exception {
+
+        assertFalse(new ParkingSpotEntity() instanceof Serializable);
+        assertTrue(Serializable.class.isAssignableFrom(ParkingSpotDTO.class));
+
+        Optional<ParkingSpotDTO> reserved =
+                repository.reserveSpot("EV-02", "S-1001", 1);
+
+        assertTrue(reserved.isPresent());
+        assertEquals(2, reserved.get().version());
+
+        Optional<ParkingSpotDTO> released =
+                repository.releaseSpot("EV-02", "S-1001");
+
+        assertTrue(released.isPresent());
+        assertEquals(3, released.get().version());
+
+        Optional<ParkingSpotDTO> staleReservation =
+                repository.reserveSpot("EV-02", "S-2002", 1);
+
+        assertTrue(staleReservation.isEmpty());
+
+        Optional<ParkingSpotDTO> current =
+                repository.findById("EV-02");
+
+        assertTrue(current.isPresent());
+        assertEquals("AVAILABLE", current.get().status());
+        assertEquals(3, current.get().version());
+    }
+
+
 }
